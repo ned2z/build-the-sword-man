@@ -248,6 +248,65 @@ input[type="range"] { accent-color: var(--emerald); cursor: pointer; }
 .control-group { margin-top: 10px; }
 .control-group:first-of-type { margin-top: 0; }
 
+/* Color-Coded Setup Frames (Day / Time / Location / Equipment) */
+.cg-box {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.cg-box .label-sm { margin-bottom: 7px; font-weight: 700; }
+
+/* Day — Sky Blue */
+.cg-day {
+  background: rgba(56, 189, 248, 0.055);
+  border-color: rgba(56, 189, 248, 0.24);
+}
+.cg-day .label-sm { color: #7dd3fc; }
+.cg-day .day-btn.active {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+.cg-day .day-btn.active b { color: #7dd3fc; }
+
+/* Time — Amber Gold */
+.cg-time {
+  background: rgba(245, 158, 11, 0.06);
+  border-color: rgba(245, 158, 11, 0.25);
+}
+.cg-time .label-sm { color: #fcd34d; }
+.cg-time .seg-btn.active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(234, 179, 8, 0.16));
+  border-color: #f59e0b;
+  color: #fffbeb;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.22);
+}
+
+/* Location — Violet */
+.cg-location {
+  background: rgba(167, 139, 250, 0.06);
+  border-color: rgba(167, 139, 250, 0.26);
+}
+.cg-location .label-sm { color: #c4b5fd; }
+.cg-location .seg-btn.active {
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.28), rgba(139, 92, 246, 0.16));
+  border-color: #a78bfa;
+  color: #f5f3ff;
+  box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.22);
+}
+
+/* Gear — Emerald */
+.cg-gear {
+  background: rgba(34, 197, 94, 0.055);
+  border-color: rgba(34, 197, 94, 0.25);
+}
+.cg-gear .label-sm { color: #86efac; }
+.cg-gear .gear-chip.active {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: #22c55e;
+  color: #ecfdf5;
+}
+
 /* Pills & Badges */
 .pill-emerald {
   background: var(--emerald-soft);

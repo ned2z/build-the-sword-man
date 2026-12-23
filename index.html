@@ -95,13 +95,13 @@
               <span class="pill-emerald" id="workoutModeBadge">Mackenyu Density</span>
             </div>
 
-            <div class="control-group">
-              <div class="label-sm">เลือกวันฝึก (6 วัน + 1 พักฟื้นฟู)</div>
+            <div class="control-group cg-box cg-day">
+              <div class="label-sm">📅 เลือกวันฝึก (6 วัน + 1 พักฟื้นฟู)</div>
               <div class="day-strip" id="dayStrip"></div>
             </div>
 
-            <div class="control-group">
-              <div class="label-sm">วันนี้มีเวลาเท่าไร?</div>
+            <div class="control-group cg-box cg-time">
+              <div class="label-sm">⏱️ วันนี้มีเวลาเท่าไร?</div>
               <div class="seg-grid seg-4" id="durationStrip">
                 <button data-min="15" class="seg-btn">15 นาที</button>
                 <button data-min="30" class="seg-btn active">30 นาที</button>
@@ -110,16 +110,16 @@
               </div>
             </div>
 
-            <div class="control-group">
-              <div class="label-sm">สถานที่ฝึก (เปลี่ยนฉาก Dojo / Gym ทันที!)</div>
+            <div class="control-group cg-box cg-location">
+              <div class="label-sm">📍 สถานที่ฝึก (เปลี่ยนฉาก Dojo / Gym ทันที!)</div>
               <div class="seg-grid seg-2" id="locationStrip">
                 <button data-loc="home" class="seg-btn active">🏠 ฝึกที่บ้าน (Home Dojo)</button>
                 <button data-loc="gym" class="seg-btn">🏋️ ฝึกที่ยิม (Iron Gym)</button>
               </div>
             </div>
 
-            <div class="control-group" id="homeGearControlGroup">
-              <div class="label-sm">อุปกรณ์ที่บ้านที่มี (ติ๊กแล้วตารางเปลี่ยนทันที)</div>
+            <div class="control-group cg-box cg-gear" id="homeGearControlGroup">
+              <div class="label-sm">🎒 อุปกรณ์ที่บ้านที่มี (ติ๊กแล้วตารางเปลี่ยนทันที)</div>
               <div class="gear-chip-grid" id="todayHomeGearGrid"></div>
             </div>
           </div>
@@ -473,7 +473,7 @@
         </button>
       </div>
 
-      <div id="obHomeGearWrap" class="control-group">
+      <div id="obHomeGearWrap" class="control-group cg-box cg-gear">
         <div class="label-sm">2. ติ๊กอุปกรณ์ที่มีที่บ้าน (ไม่ติ๊กเลยก็ได้ = มือเปล่า)</div>
         <div class="gear-chip-grid" id="obHomeGearGrid"></div>
       </div>
