@@ -336,7 +336,8 @@ export class PixelDojoViewer {
     this.popupText = '';
     this.popupTimer = 0;
     this.popupColor = '#fef08a';
-    this.burstTimer = 0;
+    this.currentPhase = '';
+    this.currentP = 0;
     this.hitboxes = [];
     this.bones = [];
     this.mentorDeck = [];
@@ -555,7 +556,6 @@ export class PixelDojoViewer {
         this.popupText = 'CHECK!';
         this.popupColor = '#4ade80';
         this.popupTimer = 0.75;
-        this.burstTimer = 0.38;
         return;
       }
     }
@@ -755,36 +755,115 @@ export class PixelDojoViewer {
     }
   }
 
-  // Iconic Golden-Orange Spiky Comic Starburst (Ref 1!)
-  _drawStarburst(ctx, gx, gy, scale = 1.0) {
-    const cx = Math.round(gx * P);
-    const cy = Math.round(gy * P);
-    const spikes = 11;
-    const poly = (rOut, rIn, col) => {
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      for (let i = 0; i < spikes * 2; i++) {
-        const a = (i * Math.PI) / spikes - Math.PI / 2 + Math.sin(this.animClock * 10) * 0.035;
-        const r = (i % 2 === 0 ? rOut : rIn) * scale;
-        const px = Math.round((cx + Math.cos(a) * r) / P) * P;
-        const py = Math.round((cy + Math.sin(a) * r) / P) * P;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fill();
-    };
-    poly(104, 46, PAL.burstOuter);
-    poly(88, 38, PAL.burstMid);
-    poly(56, 24, PAL.burstCore);
+  // Tiny semi-transparent soul wisp escaping mouth during grueling peak holds!
+  _drawTinySoul(ctx, mouthGx, mouthGy, progress, dirX = 1) {
+    const bobX = Math.sin(progress * Math.PI * 2) * 1.4;
+    const rise = Math.sin(progress * Math.PI) * 10;
+    const sx = Math.round(mouthGx + dirX * (4 + rise * 0.45) + bobX);
+    const sy = Math.round(mouthGy - rise);
+    const ox = sx * P;
+    const oy = sy * P;
+
+    ctx.save();
+    ctx.globalAlpha = 0.84;
+    // Outer ink outline
+    ctx.fillStyle = PAL.inkPure;
+    ctx.fillRect(ox - P, oy - P, 7 * P, 8 * P);
+    ctx.fillRect(ox, oy + 7 * P, 5 * P, 2 * P);
+    // White ghostly wisp body
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(ox, oy, 5 * P, 6 * P);
+    ctx.fillRect(ox + P, oy + 6 * P, 3 * P, 2 * P);
+    // Soft cyan tint bottom
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(ox + P, oy + 5 * P, 3 * P, P);
+    // Tiny cute soul eyes
+    ctx.fillStyle = PAL.inkPure;
+    ctx.fillRect(ox + P, oy + 2 * P, P, P);
+    ctx.fillRect(ox + 3 * P, oy + 2 * P, P, P);
+    ctx.restore();
   }
 
-  _drawGhost(ctx, gx, gy, w, h, ox = -10, oy = 0) {
-    ctx.save();
-    ctx.globalAlpha = 0.25;
-    ctx.fillStyle = this.zoroMode ? '#34d399' : '#60a5fa';
-    ctx.fillRect(Math.round(gx + ox) * P, Math.round(gy + oy) * P, Math.round(w) * P, Math.round(h) * P);
-    ctx.restore();
+  // Feature 4: Cute Corner Mascot Cat (Home Dojo loafer / Iron Gym headband cat!)
+  _drawCornerMascot(ctx, t) {
+    const isGym = this.sceneMode === 'gym';
+    const gx = isGym
+      ? 182 - Math.round(this.panX * 21)
+      : 186 - Math.round(this.panX * 22);
+    const gy = FLOOR_GY;
+    const wag = Math.round(Math.sin(t * (isGym ? 4.4 : 2.8)) * 2);
+    const blink = (t % 4.0) > 3.72;
+
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect((gx - 2) * P, gy * P, 18 * P, 2 * P);
+
+    if (!isGym) {
+      // Home Dojo: Lazy orange tabby cat loafing on the wooden veranda!
+      // Wagging tail
+      this._seg(ctx, gx + 12, gy - 3, gx + 16, gy - 7 + wag, '#f97316', 2, true, '#fdba74', '#9a3412');
+      // Loaf body
+      this._box(ctx, gx, gy - 6, 13, 6, '#f97316', true, null, '#fdba74', '#c2410c');
+      // Tabby back stripes
+      ctx.fillStyle = '#9a3412';
+      ctx.fillRect((gx + 5) * P, (gy - 6) * P, P, 3 * P);
+      ctx.fillRect((gx + 8) * P, (gy - 6) * P, P, 3 * P);
+      // Cream chest tuck
+      ctx.fillStyle = '#ffedd5';
+      ctx.fillRect((gx + 1) * P, (gy - 3) * P, 3 * P, 2 * P);
+      // Little head + ears
+      this._box(ctx, gx - 2, gy - 11, 7, 6, '#f97316', true, null, '#fdba74', '#c2410c');
+      this._box(ctx, gx - 2, gy - 13, 2, 2, '#f97316', true);
+      this._box(ctx, gx + 3, gy - 13, 2, 2, '#f97316', true);
+      // Eyes (sleepy blink)
+      ctx.fillStyle = PAL.inkPure;
+      if (blink) {
+        ctx.fillRect((gx - 1) * P, (gy - 8) * P, 2 * P, P);
+        ctx.fillRect((gx + 2) * P, (gy - 8) * P, 2 * P, P);
+      } else {
+        ctx.fillRect((gx - 1) * P, (gy - 9) * P, P, 2 * P);
+        ctx.fillRect((gx + 3) * P, (gy - 9) * P, P, 2 * P);
+      }
+      // Tiny floating pixel 'z'
+      const zRise = Math.round((t * 8) % 14);
+      const zx = (gx - 5) * P;
+      const zy = (gy - 15 - zRise * 0.5) * P;
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+      ctx.fillRect(zx, zy, 5, 1.5);
+      ctx.fillRect(zx + 2, zy + 2, 2, 1.5);
+      ctx.fillRect(zx, zy + 4, 5, 1.5);
+    } else {
+      // Iron Gym: Sitting orange cat wearing a green Zoro headband lifting a mini 1kg dumbbell!
+      const curl = Math.round((Math.sin(t * 4.0) * 0.5 + 0.5) * 4);
+      // Flicking tail
+      this._seg(ctx, gx + 8, gy - 3, gx + 13, gy - 8 + wag, '#f97316', 2, true, '#fdba74', '#9a3412');
+      // Sitting body
+      this._box(ctx, gx, gy - 9, 9, 9, '#f97316', true, null, '#fdba74', '#c2410c');
+      ctx.fillStyle = '#ffedd5';
+      ctx.fillRect((gx + 2) * P, (gy - 6) * P, 5 * P, 5 * P);
+      // Head + ears
+      this._box(ctx, gx, gy - 16, 9, 7, '#f97316', true, null, '#fdba74', '#c2410c');
+      this._box(ctx, gx, gy - 18, 2, 2, '#f97316', true);
+      this._box(ctx, gx + 7, gy - 18, 2, 2, '#f97316', true);
+      // Iconic green Zoro headband!
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(gx * P, (gy - 15) * P, 9 * P, 2 * P);
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect((gx + 9) * P, (gy - 15) * P, 2 * P, 2 * P);
+      ctx.fillRect((gx + 10) * P, (gy - 14) * P, 2 * P, P);
+      // Determined cat eyes
+      ctx.fillStyle = PAL.inkPure;
+      ctx.fillRect((gx + 2) * P, (gy - 12) * P, P, blink ? P : 2 * P);
+      ctx.fillRect((gx + 6) * P, (gy - 12) * P, P, blink ? P : 2 * P);
+      // Mini curling paw + 1kg pixel dumbbell!
+      const px = gx - 3;
+      const py = gy - 5 - curl;
+      this._box(ctx, px, py, 3, 3, '#ffedd5', true);
+      this._box(ctx, px - 3, py - 1, 2, 4, '#334155', true);
+      this._box(ctx, px + 2, py - 1, 2, 4, '#334155', true);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect((px - 1) * P, py * P, 3 * P, P);
+    }
   }
 
   // Detailed 16-bit Chunky Kunio Fist with knuckles & thumb!
@@ -1007,7 +1086,67 @@ export class PixelDojoViewer {
         ctx.fillRect((x + 26) * P, (y + 18) * P, P, P);
       }
     }
-    void t;
+
+    // ---- Feature 1 & 3: Clean Compact Manga Emotes (💢 / 💧 / nose steam / 👻 tiny soul) ----
+    if (this.currentExercise) {
+      const ph = this.currentPhase;
+      if (ph === 'con') {
+        // Compact floating 💢 pixel cross-vein beside top-right of head
+        const vp = Math.sin(t * 24) > 0 ? -1 : 0;
+        const vx = (x + w + 2) * P;
+        const vy = (y - 4 + vp) * P;
+        ctx.fillStyle = PAL.inkPure;
+        ctx.fillRect(vx - 1, vy - 1, 7 * P + 2, 7 * P + 2);
+        ctx.fillStyle = '#fff1f2';
+        ctx.fillRect(vx, vy, 7 * P, 7 * P);
+        ctx.fillStyle = PAL.vein;
+        ctx.fillRect(vx + P, vy + P, 2 * P, 2 * P);
+        ctx.fillRect(vx + 4 * P, vy + P, 2 * P, 2 * P);
+        ctx.fillRect(vx + P, vy + 4 * P, 2 * P, 2 * P);
+        ctx.fillRect(vx + 4 * P, vy + 4 * P, 2 * P, 2 * P);
+        ctx.fillRect(vx + 2 * P, vy + 2 * P, 3 * P, 3 * P);
+
+        // Two tiny white steam puffs drifting from nose/mouth (ฟู่~)
+        const puffT = (t * 2.8) % 1;
+        const pfDist = Math.round(puffT * 8);
+        const pfY = y + 14 - Math.round(puffT * 3);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.15, 1 - puffT * 0.85);
+        ctx.fillStyle = PAL.white;
+        if (view === 'side') {
+          ctx.fillRect((x + w + 2 + pfDist) * P, pfY * P, 3 * P, 2 * P);
+          ctx.fillRect((x + w + 5 + pfDist) * P, (pfY - 2) * P, 2 * P, 2 * P);
+        } else if (view === 'front') {
+          ctx.fillRect((x - 4 - pfDist) * P, pfY * P, 3 * P, 2 * P);
+          ctx.fillRect((x + w + 1 + pfDist) * P, pfY * P, 3 * P, 2 * P);
+        }
+        ctx.restore();
+      } else if (ph === 'pauseBottom') {
+        // Classic anime oversized blue sweat drop sliding down temple (💧)
+        const slide = Math.round((t * 6) % 5);
+        const sx = (x + w - 3) * P;
+        const sy = (y + 3 + slide) * P;
+        ctx.fillStyle = PAL.inkPure;
+        ctx.fillRect(sx - 1, sy - 1, 4 * P + 2, 6 * P + 2);
+        ctx.fillStyle = PAL.sweat;
+        ctx.fillRect(sx + P, sy, 2 * P, 2 * P);
+        ctx.fillRect(sx, sy + 2 * P, 4 * P, 3 * P);
+        ctx.fillRect(sx + P, sy + 5 * P, 2 * P, P);
+        ctx.fillStyle = PAL.white;
+        ctx.fillRect(sx + P, sy + 2 * P, P, 2 * P);
+      }
+
+      // Feature 3: Tiny Soul Slip escaping mouth on grueling peak holds!
+      const isHoldStress = ph === 'pauseTop'
+        || this.currentAnim === 'hollow_plank'
+        || (this.currentAnim === 'mackenyu_calf_raise' && this.currentP > 0.78);
+      if (isHoldStress && view !== 'back') {
+        const soulProg = (t * 1.15) % 1;
+        const mx = view === 'side' ? x + w : x + Math.floor(w / 2) + 2;
+        const my = y + 17;
+        this._drawTinySoul(ctx, mx, my, soulProg, view === 'side' ? 1 : 1);
+      }
+    }
   }
 
   // ---- Cheeky Flickering Neon Sign for Iron Gym! ----
@@ -1406,6 +1545,8 @@ export class PixelDojoViewer {
     this.bones = [];
     const t = this.animClock;
     const { p, phase, label } = this._evalTempo(t);
+    this.currentPhase = phase;
+    this.currentP = p;
     const isEffort = phase === 'con' || phase === 'pauseTop';
 
     if (this.onPhaseChange && phase !== this.lastPhase && this.currentExercise) {
@@ -1417,7 +1558,6 @@ export class PixelDojoViewer {
       this.popupColor = phase === 'con' ? '#ff8da3' : (phase === 'pauseTop' ? '#fef08a' : '#86efac');
       this.popupTimer = 0.85;
       if (isEffort) {
-        this.burstTimer = 0.48;
         this._spawnSweat(CX, FLOOR_GY - 60);
       }
     }
@@ -1434,11 +1574,6 @@ export class PixelDojoViewer {
     const blink = (t % 3.4) > 3.24 && !isEffort;
     const expr = isEffort ? (phase === 'pauseTop' && this.currentExercise ? 'roar' : 'grit') : (blink ? 'blink' : 'cool');
 
-    // Comic Starburst behind character on peak exertion (Ref 1!)
-    if ((isEffort && this.currentExercise) || this.burstTimer > 0) {
-      this._drawStarburst(ctx, CX, FLOOR_GY - 48, isEffort ? 1.0 : Math.min(1, this.burstTimer * 2.5));
-    }
-
     // Contact shadow
     ctx.fillStyle = 'rgba(0,0,0,0.42)';
     ctx.beginPath();
@@ -1446,6 +1581,19 @@ export class PixelDojoViewer {
     ctx.fill();
 
     this._drawPropsBehind(ctx, anim);
+
+    // Feature 2: Heavy Muscle Tremble (±1 sprite cell quiver during peak exertion!)
+    const shouldTremble = Boolean(this.currentExercise) && (
+      phase === 'pauseTop'
+      || (phase === 'con' && p > 0.72)
+      || anim === 'hollow_plank'
+      || (anim === 'mackenyu_calf_raise' && p > 0.8)
+    );
+    ctx.save();
+    if (shouldTremble) {
+      ctx.translate((Math.floor(t * 30) % 2 === 0 ? 1 : -1) * P, 0);
+    }
+    try {
 
     // ================= SPECIALIZED FULL-BODY 16-BIT POSES =================
     switch (anim) {
@@ -1556,7 +1704,6 @@ export class PixelDojoViewer {
         const barY = FLOOR_GY - 94;
         const rise = isLeg ? 0 : Math.round(p * 26);
         const ty = barY + 28 - rise;
-        if (isEffort && !isLeg) this._drawGhost(ctx, CX - torsoW / 2, ty + 4, torsoW, 24, 0, 8);
         this._seg(ctx, CX - 24, barY, CX - 12, ty + 2, this._muscleColor('forearms', pulse) || PAL.skin, 6, true, PAL.skinHi, PAL.skinShade, 'forearms');
         this._seg(ctx, CX + 24, barY, CX + 12, ty + 2, this._muscleColor('forearms', pulse) || PAL.skin, 6, true, PAL.skinHi, PAL.skinShade, 'forearms');
         this._drawFist(ctx, CX - 24, barY, 'forearms');
@@ -1605,7 +1752,6 @@ export class PixelDojoViewer {
       case 'kyokushin_sprawl': {
         const cyc = (t * 0.95) % 1;
         if (cyc < 0.5) {
-          this._drawGhost(ctx, CX - 34, FLOOR_GY - 26, 56, 12, 0, -8);
           this._seg(ctx, CX - 34, FLOOR_GY - 8, CX + 14, FLOOR_GY - 15, this._muscleColor('abs', pulse) || PAL.skin, 10, true, PAL.skinHi, PAL.skinShade, 'abs');
           this._drawFist(ctx, CX + 14, FLOOR_GY - 3, 'abs');
           this._drawHead(ctx, CX + 26, FLOOR_GY - 3, 'grit', 'side', t);
@@ -1637,10 +1783,6 @@ export class PixelDojoViewer {
     const torsoY = hipY - torsoH + idleBob + Math.round(hinge * 0.45);
     const tw = view === 'side' ? 18 + Math.round(m * 4) : torsoW;
     const tx = CX - Math.floor(tw / 2) + (view === 'side' ? Math.round(hinge * 0.45) : 0);
-
-    if (isEffort && ['katana_woodchop', 'overhead_press', 'cable_chest_fly', 'band_chest_fly'].includes(anim)) {
-      this._drawGhost(ctx, tx, torsoY, tw, torsoH + legH, anim === 'katana_woodchop' ? -12 : 0, anim === 'overhead_press' ? 6 : 0);
-    }
 
     // Legs & Detailed Retro High-Tops
     if (view === 'side') {
@@ -1762,6 +1904,9 @@ export class PixelDojoViewer {
     this._drawXray(ctx);
     this._drawSelectionBracket(ctx);
     this._drawActionPopup(ctx, headX, headY);
+    } finally {
+      ctx.restore();
+    }
   }
 
   _drawStandingArms(ctx, tx, ty, tw, p, phase, anim, m, pulse, t) {
@@ -1925,7 +2070,6 @@ export class PixelDojoViewer {
     this.lastTimestamp = now;
     if (this.playing) this.animClock += dt * this.speed;
     if (this.popupTimer > 0) this.popupTimer = Math.max(0, this.popupTimer - dt);
-    if (this.burstTimer > 0) this.burstTimer = Math.max(0, this.burstTimer - dt);
 
     this.panX += (this.targetPanX - this.panX) * 0.1;
     this.panY += (this.targetPanY - this.panY) * 0.1;
@@ -1936,6 +2080,7 @@ export class PixelDojoViewer {
 
     this._drawBackground(vCtx, this.animClock);
     this._drawAmbientParticles(vCtx, dt);
+    this._drawCornerMascot(vCtx, this.animClock);
     this._drawCharacter(vCtx, dt);
     this._drawFX(vCtx, dt);
 
