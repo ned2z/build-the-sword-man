@@ -109,6 +109,66 @@ const GYM_TAUNTS = [
   'Rest-Pause อีก 20 วิ!'
 ];
 
+const MENTOR_SLOT_SEC = 5.2;
+const MENTOR_SHOW_SEC = 4.55;
+const MENTOR_TYPE_SEC = 0.4;
+const TH_SEGMENTER = (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function')
+  ? new Intl.Segmenter('th', { granularity: 'word' })
+  : null;
+
+function shuffleArray(arr) {
+  const out = arr.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = out[i];
+    out[i] = out[j];
+    out[j] = tmp;
+  }
+  return out;
+}
+
+function splitThaiWords(text) {
+  if (!text) return [];
+  if (TH_SEGMENTER) {
+    return [...TH_SEGMENTER.segment(text)].map(s => s.segment);
+  }
+  return [...text];
+}
+
+function wrapThaiLines(ctx, text, maxWidth, maxLines = 3) {
+  const tokens = splitThaiWords(text);
+  const lines = [];
+  let line = '';
+  for (const tok of tokens) {
+    const candidate = line + tok;
+    if (line && ctx.measureText(candidate).width > maxWidth) {
+      lines.push(line.trimEnd());
+      line = tok.trimStart();
+      if (lines.length === maxLines - 1) {
+        // Fill final line and truncate cleanly if still overflowing
+        continue;
+      }
+      if (lines.length >= maxLines) break;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line && lines.length < maxLines) {
+    lines.push(line.trimEnd());
+  }
+  if (lines.length > maxLines) lines.length = maxLines;
+  // Soft ellipsis if last line still exceeds maxWidth
+  const lastIdx = lines.length - 1;
+  if (lastIdx >= 0 && ctx.measureText(lines[lastIdx]).width > maxWidth) {
+    let chars = [...lines[lastIdx]];
+    while (chars.length > 1 && ctx.measureText(chars.join('') + '…').width > maxWidth) {
+      chars.pop();
+    }
+    lines[lastIdx] = chars.join('') + '…';
+  }
+  return lines.length ? lines : [text];
+}
+
 const ALL_MUSCLES_COVER = [
   'chest_upper', 'chest_mid', 'delts_front', 'delts_side', 'delts_rear',
   'traps', 'lats', 'upper_back', 'biceps', 'triceps', 'forearms',
@@ -279,7 +339,12 @@ export class PixelDojoViewer {
     this.burstTimer = 0;
     this.hitboxes = [];
     this.bones = [];
+    this.mentorDeck = [];
+    this.mentorIndex = 0;
+    this.mentorSlot = -1;
+    this.currentMentorItem = null;
     this.disposed = false;
+    this._rebuildMentorDeck();
 
     // Parallax state
     this.panX = 0;
@@ -367,6 +432,76 @@ export class PixelDojoViewer {
 
   setSceneMode(mode) {
     this.sceneMode = mode === 'gym' ? 'gym' : 'home';
+    this._rebuildMentorDeck();
+  }
+
+  _buildMentorPool() {
+    const baseTaunts = this.sceneMode === 'gym' ? GYM_TAUNTS : HOME_TAUNTS;
+    const toTaunt = (text) => ({
+      type: 'taunt',
+      border: '#d97706',
+      bg: '#fffbeb',
+      textColor: '#1c1917',
+      text
+    });
+
+    const ex = this.currentExercise;
+    if (!ex) {
+      return shuffleArray(baseTaunts.map(toTaunt));
+    }
+
+    const pool = [];
+    if (Array.isArray(ex.cuesDo)) {
+      for (const cue of ex.cuesDo) {
+        if (cue) pool.push({ type: 'do', border: '#16a34a', bg: '#f0fdf4', textColor: '#14532d', text: `✅ ${cue}` });
+      }
+    }
+    if (Array.isArray(ex.cuesDont)) {
+      for (const cue of ex.cuesDont) {
+        if (cue) pool.push({ type: 'dont', border: '#e11d48', bg: '#fff1f2', textColor: '#881337', text: `⚠️ ${cue}` });
+      }
+    }
+    if (ex.breathing) {
+      pool.push({ type: 'breath', border: '#0284c7', bg: '#f0f9ff', textColor: '#0c4a6e', text: `💨 ${ex.breathing}` });
+    }
+    const pickedTaunts = shuffleArray(baseTaunts).slice(0, 2);
+    for (const t of pickedTaunts) pool.push(toTaunt(t));
+    return shuffleArray(pool);
+  }
+
+  _rebuildMentorDeck() {
+    const prevText = this.currentMentorItem?.text || '';
+    const deck = this._buildMentorPool();
+    if (deck.length > 1 && deck[0].text === prevText) {
+      const swap = deck[0];
+      deck[0] = deck[1];
+      deck[1] = swap;
+    }
+    this.mentorDeck = deck;
+    this.mentorIndex = 0;
+    this.mentorSlot = -1;
+    this.currentMentorItem = deck[0] || null;
+  }
+
+  _getMentorItem(t) {
+    const slot = Math.floor(t / MENTOR_SLOT_SEC);
+    if (slot !== this.mentorSlot) {
+      if (this.mentorSlot === -1) {
+        // First line after switching exercise/scene
+        if (!this.mentorDeck.length) this._rebuildMentorDeck();
+        this.currentMentorItem = this.mentorDeck[0] || null;
+        this.mentorIndex = 0;
+      } else {
+        this.mentorIndex += 1;
+        if (this.mentorIndex >= this.mentorDeck.length) {
+          this._rebuildMentorDeck();
+        } else {
+          this.currentMentorItem = this.mentorDeck[this.mentorIndex];
+        }
+      }
+      this.mentorSlot = slot;
+    }
+    return this.currentMentorItem;
   }
 
   _bindEvents() {
@@ -499,6 +634,7 @@ export class PixelDojoViewer {
     this.lastPhase = '';
     this.popupText = '';
     this.view = 'front';
+    this._rebuildMentorDeck();
   }
 
   setExercise(ex) {
@@ -512,6 +648,7 @@ export class PixelDojoViewer {
     this.lastPhase = '';
     this.sweats = [];
     this.slashTrail = [];
+    this._rebuildMentorDeck();
 
     const backAnims = new Set(['wide_pullup', 'towel_row', 'rear_delt_fly', 'band_face_pull']);
     const sideAnims = new Set([
@@ -931,34 +1068,59 @@ export class PixelDojoViewer {
     }
   }
 
-  // ---- Crisp HD Mentor Speech Bubble ----
-  _drawMentorBubble(ctx, x, y, t, taunts) {
-    const idx = Math.floor(t / 4.2) % taunts.length;
-    const text = taunts[idx];
-    if ((t % 4.2) > 3.55) return;
+  // ---- Crisp HD Auto-Wrapping Color-Coded RPG Mentor Speech Bubble ----
+  _drawMentorBubble(ctx, x, y, t) {
+    const item = this._getMentorItem(t);
+    if (!item || !item.text) return;
+    const localT = t % MENTOR_SLOT_SEC;
+    if (localT > MENTOR_SHOW_SEC) return;
 
     ctx.save();
-    ctx.font = 'bold 13px sans-serif';
+    ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'left';
-    const tw = Math.ceil(ctx.measureText(text).width);
-    const bw = Math.max(66, tw + 18);
-    const bh = 26;
-    const bx = Math.min(VW - bw - 10, Math.max(8, Math.round(x)));
-    const by = Math.max(8, Math.round(y));
 
+    const maxTextW = 248;
+    const lineH = 16;
+    const padX = 10;
+    const padY = 7;
+    const lines = wrapThaiLines(ctx, item.text, maxTextW, 3);
+    const widest = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+    const bw = Math.max(76, Math.ceil(widest) + padX * 2);
+    const bh = lines.length * lineH + padY * 2;
+    const bx = Math.min(VW - bw - 8, Math.max(8, Math.round(x)));
+    const by = Math.min(144 - bh, Math.max(6, Math.round(y)));
+
+    // Crisp outer #000 border + inner colored accent border + tinted fill
     ctx.fillStyle = '#000000';
-    ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
-    ctx.fillStyle = '#fffbeb';
-    ctx.fillRect(bx, by, bw, bh);
-    // Crisp tail pointing down-left
+    ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
+    ctx.fillStyle = item.border;
+    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    ctx.fillStyle = item.bg;
+    ctx.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+
+    // Crisp pixel tail pointing down-left toward Zoro/Mackenyu
     ctx.fillStyle = '#000000';
-    ctx.fillRect(bx + 8, by + bh, 10, 6);
+    ctx.fillRect(bx + 8, by + bh + 1, 10, 5);
     ctx.fillRect(bx + 4, by + bh + 4, 6, 4);
-    ctx.fillStyle = '#fffbeb';
-    ctx.fillRect(bx + 10, by + bh - 2, 6, 6);
+    ctx.fillStyle = item.border;
+    ctx.fillRect(bx + 9, by + bh - 1, 8, 5);
+    ctx.fillStyle = item.bg;
+    ctx.fillRect(bx + 10, by + bh - 2, 6, 4);
 
-    ctx.fillStyle = '#1c1917';
-    ctx.fillText(text, bx + 9, by + 17.5);
+    // Smooth RPG typewriter reveal over the first 0.4s (box stays fixed so no jitter!)
+    const fullChars = lines.reduce((sum, l) => sum + [...l].length, 0);
+    let remaining = localT < MENTOR_TYPE_SEC
+      ? Math.max(2, Math.floor(fullChars * (localT / MENTOR_TYPE_SEC)))
+      : fullChars;
+
+    ctx.fillStyle = item.textColor;
+    for (let i = 0; i < lines.length; i++) {
+      if (remaining <= 0) break;
+      const chars = [...lines[i]];
+      const showCount = Math.min(chars.length, remaining);
+      ctx.fillText(chars.slice(0, showCount).join(''), bx + padX, by + padY + 11.5 + i * lineH);
+      remaining -= chars.length;
+    }
     ctx.restore();
   }
 
@@ -1031,7 +1193,7 @@ export class PixelDojoViewer {
         ctx.fillRect(sx, sy, 2, 2);
       }
       // Cheeky Gym Mentor bubble!
-      this._drawMentorBubble(ctx, px + 112, py + 58, t, GYM_TAUNTS);
+      this._drawMentorBubble(ctx, px + 112, py + 58, t);
 
       // Layer 2: Power Rack & Hex Dumbbell Row (0.45x)
       if (this.layers.gymRacks) drawParallax(this.layers.gymRacks, 24, 6, 44, 8);
@@ -1078,7 +1240,7 @@ export class PixelDojoViewer {
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(sx, sy, 2, 2);
         }
-        this._drawMentorBubble(ctx, mx + 144, my + 16, t, HOME_TAUNTS);
+        this._drawMentorBubble(ctx, mx + 144, my + 16, t);
       }
 
       // Layer 2: Mount Fuji & Samurai Ridges (0.45x)
