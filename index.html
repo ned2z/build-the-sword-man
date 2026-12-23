@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#140d0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SwordMan" />
+  <title>Build The Sword Man — Pixel Dojo (Kunio × Zoro)</title>
+  <meta name="description" content="แอปปั้นหุ่นนักดาบสไตล์ Mackenyu × Kunio 16-bit พร้อมวิทยาศาสตร์การกีฬา โภชนาการ และตารางฝึกที่บ้าน/ยิม" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Build The Sword Man — 16-bit Pixel Dojo &amp; Iron Gym" />
+  <meta property="og:description" content="แอปปั้นหุ่นนักดาบสไตล์ Mackenyu × Kunio 16-bit พร้อมวิทยาศาสตร์การกีฬา โภชนาการ และตารางฝึกที่บ้าน/ยิม" />
+  <meta property="og:image" content="/assets/og-cover.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>⚔️</text></svg>" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="fileWarn" class="file-warn" hidden>
+    <h2>⚔️ ต้องเปิดผ่าน Local Server</h2>
+    <p>ดับเบิลคลิกไฟล์ <b>start.command</b> ในโฟลเดอร์ <code>build-the-sword-man</code><br />หรือรัน <code>python3 -m http.server 8766</code></p>
+  </div>
+
+  <div id="appShell" class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">⚔️</span>
+        <div>
+          <h1>Build The Sword Man</h1>
+          <div class="brand-sub" id="topRankText">Ronin ฝึกหัด • Lv.1</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="mode-pill" id="topModeToggle" title="สลับสถานที่ฝึก บ้าน / ยิม">🏠 บ้าน</button>
+        <span class="streak-pill" id="topStreak" title="ฝึกต่อเนื่อง">🔥 1</span>
+        <button class="icon-btn" id="openProfileBtn" title="ตั้งค่าโปรไฟล์ &amp; อุปกรณ์">⚙️</button>
+        <button class="icon-btn desktop-only" id="toggleFrameBtn" title="สลับมุมมองมือถือ / Split-View">📱</button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <div class="workspace">
+      <!-- Persistent Desktop Pixel Dojo Stage -->
+      <aside class="stage-pane" id="desktopStagePane">
+        <div class="stage-header">
+          <div>
+            <div class="stage-kicker" id="stageKicker">HOME DOJO • 16-BIT HD PIXEL</div>
+            <div class="stage-title" id="stageTitle">กายวิภาค Pixel • Chibi Zoro S2</div>
+          </div>
+          <div class="stage-badges">
+            <span class="badge badge-primary" id="stagePrimaryBadge" hidden>หลัก</span>
+            <span class="badge badge-secondary" id="stageSecondaryBadge" hidden>รอง</span>
+          </div>
+        </div>
+        <div class="canvas-slot pixel-frame" id="desktopCanvasSlot"></div>
+        <div class="tempo-strip" id="stageTempoStrip" hidden>
+          <span class="tempo-dot"></span>
+          <span id="stageTempoText">พร้อมฝึก</span>
+          <span class="tempo-code" id="stageTempoCode">3-1-1-0</span>
+        </div>
+        <div class="stage-controls">
+          <div class="btn-row" id="camButtons">
+            <button data-cam="front" class="chip-btn active">หน้า</button>
+            <button data-cam="side" class="chip-btn">ข้าง</button>
+            <button data-cam="back" class="chip-btn">หลัง</button>
+            <button data-cam="center" class="chip-btn">ศูนย์</button>
+          </div>
+          <div class="btn-row">
+            <button id="playPauseBtn" class="chip-btn active">⏸</button>
+            <button id="speedBtn" class="chip-btn">1x</button>
+            <button id="xrayBtn" class="chip-btn">X-Ray</button>
+            <button id="zoroBtn" class="chip-btn active">Zoro</button>
+          </div>
+          <label class="morph-control">
+            <span>ระดับกล้ามเนื้อ</span>
+            <input type="range" id="physiqueSlider" min="0" max="1" step="0.01" value="0.72" />
+            <em id="physiqueLabel">Mackenyu S1–S2</em>
+          </label>
+        </div>
+      </aside>
+
+      <!-- Scrollable App Views -->
+      <main class="content-pane" id="contentPane">
+        <!-- TAB 1: TODAY -->
+        <section class="tab-view active" id="tab-today">
+          <div id="todayReadinessBanner" class="banner-card"></div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>กำหนดตารางฝึกวันนี้</h2>
+              <span class="pill-emerald" id="workoutModeBadge">Mackenyu Density</span>
+            </div>
+
+            <div class="control-group">
+              <div class="label-sm">เลือกวันฝึก (6 วัน + 1 พักฟื้นฟู)</div>
+              <div class="day-strip" id="dayStrip"></div>
+            </div>
+
+            <div class="control-group">
+              <div class="label-sm">วันนี้มีเวลาเท่าไร?</div>
+              <div class="seg-grid seg-4" id="durationStrip">
+                <button data-min="15" class="seg-btn">15 นาที</button>
+                <button data-min="30" class="seg-btn active">30 นาที</button>
+                <button data-min="45" class="seg-btn">45 นาที</button>
+                <button data-min="60" class="seg-btn">60 นาที</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="label-sm">สถานที่ฝึก (เปลี่ยนฉาก Dojo / Gym ทันที!)</div>
+              <div class="seg-grid seg-2" id="locationStrip">
+                <button data-loc="home" class="seg-btn active">🏠 ฝึกที่บ้าน (Home Dojo)</button>
+                <button data-loc="gym" class="seg-btn">🏋️ ฝึกที่ยิม (Iron Gym)</button>
+              </div>
+            </div>
+
+            <div class="control-group" id="homeGearControlGroup">
+              <div class="label-sm">อุปกรณ์ที่บ้านที่มี (ติ๊กแล้วตารางเปลี่ยนทันที)</div>
+              <div class="gear-chip-grid" id="todayHomeGearGrid"></div>
+            </div>
+          </div>
+
+          <div class="card hero-card" id="workoutSummaryCard"></div>
+
+          <div class="section-title-row">
+            <h3>ลำดับท่าฝึก (แตะเพื่อดูใน Dojo)</h3>
+            <span class="muted-sm" id="workoutCountLabel">5 ท่า</span>
+          </div>
+          <div class="exercise-list" id="todayExerciseList"></div>
+
+          <div class="card">
+            <h3 class="mini-head">🔥 Warm-up &amp; 🧘 Cooldown</h3>
+            <div class="two-col" id="todayWarmCool"></div>
+          </div>
+
+          <button class="cta-btn sticky-cta" id="startSessionBtn">
+            ⚔️ เริ่มฝึกวันนี้ (Live Pixel Dojo)
+          </button>
+        </section>
+
+        <!-- TAB 2: PIXEL DOJO STUDIO -->
+        <section class="tab-view" id="tab-studio">
+          <div class="card mobile-only-stage-card">
+            <div class="canvas-slot mobile-canvas-slot pixel-frame" id="mobileCanvasSlot"></div>
+            <div class="tempo-strip" id="mobileTempoStrip" hidden>
+              <span class="tempo-dot"></span>
+              <span id="mobileTempoText">พร้อมฝึก</span>
+              <span class="tempo-code" id="mobileTempoCode">3-1-1-0</span>
+            </div>
+            <div class="stage-controls compact">
+              <div class="btn-row" id="mobileCamButtons">
+                <button data-cam="front" class="chip-btn active">หน้า</button>
+                <button data-cam="side" class="chip-btn">ข้าง</button>
+                <button data-cam="back" class="chip-btn">หลัง</button>
+                <button data-cam="center" class="chip-btn">ศูนย์</button>
+                <button id="mPlayPauseBtn" class="chip-btn active">⏸</button>
+                <button id="mSpeedBtn" class="chip-btn">1x</button>
+              </div>
+              <div class="btn-row">
+                <button id="mXrayBtn" class="chip-btn">X-Ray</button>
+                <button id="mZoroBtn" class="chip-btn active">Zoro</button>
+              </div>
+              <label class="morph-control">
+                <span>กล้ามเนื้อ</span>
+                <input type="range" id="mPhysiqueSlider" min="0" max="1" step="0.01" value="0.72" />
+                <em id="mPhysiqueLabel">Mackenyu S1–S2</em>
+              </label>
+            </div>
+          </div>
+
+          <div class="seg-grid seg-2" id="studioModeSwitch">
+            <button data-mode="anatomy" class="seg-btn active">🧬 กายวิภาค (แตะตัวละคร)</button>
+            <button data-mode="library" class="seg-btn">🎬 คลังท่าฝึก (24 ท่า)</button>
+          </div>
+
+          <!-- Anatomy Panel -->
+          <div id="studioAnatomyPanel">
+            <div class="chips-scroll" id="muscleChipStrip"></div>
+            <div class="card" id="muscleDetailCard"></div>
+          </div>
+
+          <!-- Library Panel -->
+          <div id="studioLibraryPanel" hidden>
+            <input type="search" id="libSearch" class="text-input" placeholder="ค้นหาท่าฝึก เช่น อกบน, เคเบิล, ดาบ, น่อง…" />
+            <div class="chips-scroll" id="zoneFilterStrip"></div>
+            <div class="card" id="selectedExDetailCard"></div>
+            <div class="exercise-list" id="libraryExerciseList"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: NUTRITION -->
+        <section class="tab-view" id="tab-nutrition">
+          <div class="card">
+            <div class="card-head">
+              <h2>โภชนาการวันนี้</h2>
+              <span class="pill-emerald" id="nutriGoalBadge">Recomp</span>
+            </div>
+            <div class="macro-rings" id="macroRings"></div>
+            <div class="water-bar-box">
+              <div class="water-head">
+                <span>💧 น้ำดื่มวันนี้: <b id="waterAmountText">0</b> / <span id="waterTargetText">2,950</span> ml</span>
+                <div class="water-btns">
+                  <button class="chip-btn" data-water="250">+250</button>
+                  <button class="chip-btn" data-water="500">+500</button>
+                  <button class="chip-btn" data-water="-250">−250</button>
+                </div>
+              </div>
+              <div class="progress-track"><div class="progress-fill blue" id="waterFill"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="mini-head">🍽️ เมนูอาหารไทย &amp; คลีน (แตะเพื่อบันทึก)</h3>
+            <div class="food-grid" id="foodPresetGrid"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="mini-head">➕ บันทึกอาหารเอง</h3>
+            <form id="customMealForm" class="form-grid">
+              <input type="text" id="mealName" class="text-input span-2" placeholder="ชื่อเมนู เช่น ไข่เจียวอกไก่สับ" required />
+              <input type="number" id="mealKcal" class="text-input" placeholder="kcal" min="0" required />
+              <input type="number" id="mealP" class="text-input" placeholder="โปรตีน (g)" min="0" />
+              <input type="number" id="mealC" class="text-input" placeholder="คาร์บ (g)" min="0" />
+              <input type="number" id="mealF" class="text-input" placeholder="ไขมัน (g)" min="0" />
+              <button type="submit" class="cta-btn span-2 small">บันทึกมื้ออาหาร</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3 class="mini-head">📋 บันทึกวันนี้</h3>
+            <div id="todayMealLog"></div>
+          </div>
+
+          <details class="card accordion">
+            <summary>🧮 คำนวณ BMR / TDEE &amp; เป้าหมาย Macro ส่วนตัว</summary>
+            <form id="nutriCalcForm" class="form-grid mt-sm">
+              <label class="field"><span>น้ำหนัก (kg)</span><input type="number" id="calcWeight" step="0.5" min="35" max="200" /></label>
+              <label class="field"><span>ส่วนสูง (cm)</span><input type="number" id="calcHeight" min="130" max="220" /></label>
+              <label class="field"><span>อายุ</span><input type="number" id="calcAge" min="14" max="85" /></label>
+              <label class="field"><span>เพศ</span>
+                <select id="calcSex"><option value="male">ชาย</option><option value="female">หญิง</option></select>
+              </label>
+              <label class="field span-2"><span>ระดับกิจกรรม</span>
+                <select id="calcActivity">
+                  <option value="1.2">นั่งทำงานเป็นหลัก (1.2)</option>
+                  <option value="1.375">ออกกำลังเบา 1–3 วัน/สัปดาห์ (1.375)</option>
+                  <option value="1.55">ออกกำลังปานกลาง 3–5 วัน/สัปดาห์ (1.55)</option>
+                  <option value="1.725">ฝึกหนัก 6–7 วัน/สัปดาห์ (1.725)</option>
+                  <option value="1.9">นักกีฬา / ฝึกวันละ 2 รอบ (1.9)</option>
+                </select>
+              </label>
+              <label class="field span-2"><span>เป้าหมายหุ่น</span>
+                <select id="calcGoal">
+                  <option value="recomp">Recomp — สร้างกล้ามพร้อมลดไขมัน (แนะนำ)</option>
+                  <option value="bulk">Lean Bulk — เพิ่มกล้ามเนื้อ (+250 kcal)</option>
+                  <option value="cut">Shred — ลีนคมชัดสู่ 10–12% (−400 kcal)</option>
+                </select>
+              </label>
+              <button type="submit" class="cta-btn span-2 small">อัปเดตเป้าหมายประจำวัน</button>
+            </form>
+            <div class="muted-sm mt-sm" id="nutriCalcStats"></div>
+          </details>
+
+          <div class="card">
+            <h3 class="mini-head">⏱️ Mackenyu Nutrient Timing</h3>
+            <div id="nutrientTimingList" class="timeline-list"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="mini-head">💊 อาหารเสริมที่มีหลักฐานวิจัย (ISSN)</h3>
+            <div id="supplementList" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: RECOVERY & SCIENCE -->
+        <section class="tab-view" id="tab-recovery">
+          <div class="card">
+            <div class="card-head">
+              <h2>เช็กความพร้อมร่างกาย (Readiness)</h2>
+              <span class="pill-emerald" id="readinessScorePill">80%</span>
+            </div>
+            <p class="muted-sm">ปรับตามอาการจริงวันนี้ — หากคะแนนต่ำกว่า 55% ระบบจะปรับลดเซตและงด Rest-Pause ในหน้าตารางฝึกให้อัตโนมัติ</p>
+            <div class="slider-stack" id="readinessSliders">
+              <label class="slider-row">
+                <span>💤 ชั่วโมงการนอน</span>
+                <input type="range" id="rdSleep" min="3" max="10" step="0.5" value="7.5" />
+                <b id="rdSleepVal">7.5 ชม.</b>
+              </label>
+              <label class="slider-row">
+                <span>💪 ความปวดล้า (DOMS)</span>
+                <input type="range" id="rdSoreness" min="1" max="5" step="1" value="2" />
+                <b id="rdSorenessVal">2 / 5</b>
+              </label>
+              <label class="slider-row">
+                <span>🧠 ความเครียดวันนี้</span>
+                <input type="range" id="rdStress" min="1" max="5" step="1" value="2" />
+                <b id="rdStressVal">2 / 5</b>
+              </label>
+              <label class="slider-row">
+                <span>💧 ดื่มน้ำเพียงพอไหม</span>
+                <input type="range" id="rdHydration" min="1" max="5" step="1" value="4" />
+                <b id="rdHydrationVal">4 / 5</b>
+              </label>
+            </div>
+            <div class="readiness-result" id="readinessBadgeBox"></div>
+          </div>
+
+          <div class="card breath-card">
+            <div class="card-head">
+              <h2>Box Breathing (ลด Cortisol)</h2>
+              <span class="muted-sm">4–4–4–4 วินาที</span>
+            </div>
+            <div class="breath-stage">
+              <div class="breath-ring" id="breathRing">
+                <div class="breath-inner">
+                  <div class="breath-phase" id="breathPhase">พร้อม</div>
+                  <div class="breath-count" id="breathCount">4</div>
+                </div>
+              </div>
+            </div>
+            <button class="cta-btn small" id="breathToggleBtn">เริ่มหายใจ Box Breathing</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>🔬 วิจัยหุ่น Mackenyu (Zoro)</h2>
+              <span class="pill-amber">Lloyd Naicker</span>
+            </div>
+            <p class="muted-sm">สรุปข้อมูลจริงจากเทรนเนอร์ <b>Lloyd Naicker</b> และการปรับให้เหมาะกับวิทยาศาสตร์การกีฬาสำหรับคนทั่วไป</p>
+            <div id="mackenyuResearchList" class="stack-list"></div>
+          </div>
+
+          <div id="recoveryProtocolCards" class="stack-list"></div>
+        </section>
+
+        <!-- TAB 5: PROGRESS & RANK -->
+        <section class="tab-view" id="tab-progress">
+          <div class="card rank-card" id="rankSummaryCard"></div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>📐 สัดส่วนทองคำ (Adonis Index)</h2>
+              <span class="pill-emerald">เป้า 1.618</span>
+            </div>
+            <div class="ratio-metrics" id="ratioMetricsBox"></div>
+            <form id="measureForm" class="form-grid mt-sm">
+              <label class="field"><span>น้ำหนัก (kg)</span><input type="number" id="mWeight" step="0.1" /></label>
+              <label class="field"><span>รอบเอว (cm)</span><input type="number" id="mWaist" step="0.5" /></label>
+              <label class="field"><span>รอบไหล่ (cm)</span><input type="number" id="mShoulders" step="0.5" /></label>
+              <label class="field"><span>รอบอก (cm)</span><input type="number" id="mChest" step="0.5" /></label>
+              <label class="field"><span>รอบแขน (cm)</span><input type="number" id="mArms" step="0.5" /></label>
+              <label class="field"><span>รอบคอ (cm)</span><input type="number" id="mNeck" step="0.5" /></label>
+              <button type="submit" class="cta-btn span-2 small">บันทึกสัดส่วนวันนี้</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>📈 กราฟพัฒนาการ (Est. 1RM)</h2>
+              <select id="progExerciseSelect" class="mini-select"></select>
+            </div>
+            <div id="progChartWrap" class="chart-wrap"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="mini-head">📜 ประวัติการฝึก</h3>
+            <div id="workoutHistoryList"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Fixed Mobile Bottom Navigation -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button data-tab="today" class="nav-btn active"><span>⚔️</span><em>วันนี้</em></button>
+      <button data-tab="studio" class="nav-btn"><span>🥋</span><em>Dojo</em></button>
+      <button data-tab="nutrition" class="nav-btn"><span>🥗</span><em>โภชนาการ</em></button>
+      <button data-tab="recovery" class="nav-btn"><span>🧘</span><em>ฟื้นฟู</em></button>
+      <button data-tab="progress" class="nav-btn"><span>📊</span><em>สถิติ</em></button>
+    </nav>
+  </div>
+
+  <!-- Live Guided Workout Overlay -->
+  <div id="liveOverlay" class="live-overlay" hidden>
+    <div class="live-header">
+      <div>
+        <div class="muted-sm" id="liveProgressLabel">ท่าที่ 1 / 5</div>
+        <h2 id="liveExTitle">อกบนดัมเบล 30°</h2>
+      </div>
+      <button class="icon-btn" id="closeLiveBtn" title="ปิดหน้าฝึก">✕</button>
+    </div>
+    <div class="live-body">
+      <div class="live-3d-wrap">
+        <div class="canvas-slot live-canvas-slot pixel-frame" id="liveCanvasSlot"></div>
+        <div class="tempo-strip overlay-tempo">
+          <span class="tempo-dot"></span>
+          <span id="liveTempoText">พร้อมเริ่ม</span>
+          <span class="tempo-code" id="liveTempoCode">3-1-1-0</span>
+        </div>
+        <div class="live-3d-tools">
+          <button class="chip-btn active" id="livePlayBtn">⏸</button>
+          <button class="chip-btn" id="liveSpeedBtn">1x</button>
+          <button class="chip-btn" data-live-cam="front">หน้า</button>
+          <button class="chip-btn" data-live-cam="side">ข้าง</button>
+          <button class="chip-btn" data-live-cam="back">หลัง</button>
+        </div>
+      </div>
+
+      <div class="live-panel">
+        <div class="live-meta-row" id="liveMetaRow"></div>
+
+        <div class="timer-box" id="liveTimerBox" hidden>
+          <div>
+            <div class="timer-label" id="liveTimerLabel">พักระหว่างเซต</div>
+            <div class="timer-digits" id="liveTimerDigits">01:00</div>
+          </div>
+          <div class="timer-actions">
+            <button class="chip-btn" id="timerPlus15Btn">+15วิ</button>
+            <button class="chip-btn active" id="timerSkipBtn">ข้าม</button>
+          </div>
+        </div>
+
+        <div class="card compact-card">
+          <div class="card-head">
+            <h3>บันทึกเซต</h3>
+            <button class="chip-btn amber" id="startRestPauseBtn">⚡ Rest-Pause 20วิ</button>
+          </div>
+          <div id="liveSetsList" class="sets-list"></div>
+        </div>
+
+        <div class="card compact-card" id="liveCuesBox"></div>
+      </div>
+    </div>
+    <div class="live-footer">
+      <button class="chip-btn big" id="prevExBtn">← ก่อนหน้า</button>
+      <button class="cta-btn small grow" id="nextExBtn">ท่าถัดไป →</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- First-Launch Profile & Mode Onboarding Overlay -->
+  <div id="onboardOverlay" class="onboard-overlay" hidden>
+    <form id="onboardForm" class="onboard-card">
+      <div class="onboard-hero">
+        <img src="./assets/dojo/layer1b-sky-mackenyu.png" alt="Mentor" class="onboard-avatar" />
+        <div>
+          <div class="stage-kicker">BUILD THE SWORD MAN</div>
+          <h2>เฮ้เด็กใหม่! เลือกสนามซ้อมของเอ็งซะ</h2>
+          <p class="muted-sm">เลือกโหมด &amp; อุปกรณ์ที่มี ระบบจะจัดตารางฝึก + ฉาก 16-bit Pixel ให้พร้อมลุยทันที</p>
+        </div>
+      </div>
+
+      <div class="label-sm" style="margin-top:12px;">1. เลือกสถานที่ฝึกหลัก</div>
+      <div class="mode-cards">
+        <button type="button" class="mode-card active" data-ob-mode="home">
+          <div class="mode-preview home-prev">
+            <span>🏠 HOME DOJO</span>
+          </div>
+          <b>ฝึกที่บ้าน (อุปกรณ์ง่ายๆ)</b>
+          <small>ดัมเบล / ยางยืด / บาร์โหน / เก้าอี้ / มือเปล่า<br />ฉากโรงฝึกพระอาทิตย์ตก + พี่โซโลบนฟ้า</small>
+        </button>
+        <button type="button" class="mode-card" data-ob-mode="gym">
+          <div class="mode-preview gym-prev">
+            <span>🏋️ IRON GYM</span>
+          </div>
+          <b>ฝึกที่ยิม (เครื่องครบจัดเต็ม)</b>
+          <small>เคเบิล / ม้านั่ง 30°-45° / บาร์ดิปส์<br />ฉากยิมเหล็ก + นีออนกระพริบ + โปสเตอร์ยักษ์</small>
+        </button>
+      </div>
+
+      <div id="obHomeGearWrap" class="control-group">
+        <div class="label-sm">2. ติ๊กอุปกรณ์ที่มีที่บ้าน (ไม่ติ๊กเลยก็ได้ = มือเปล่า)</div>
+        <div class="gear-chip-grid" id="obHomeGearGrid"></div>
+      </div>
+
+      <div class="label-sm" style="margin-top:12px;">3. โปรไฟล์นักดาบ (ปรับทีหลังได้ตลอด)</div>
+      <div class="form-grid">
+        <label class="field span-2"><span>ชื่อ / ฉายา</span><input type="text" id="obName" placeholder="เช่น โซโลสาขาไทย" /></label>
+        <label class="field"><span>น้ำหนัก (kg)</span><input type="number" id="obWeight" step="0.5" min="35" max="200" /></label>
+        <label class="field"><span>ส่วนสูง (cm)</span><input type="number" id="obHeight" min="130" max="220" /></label>
+        <label class="field"><span>อายุ</span><input type="number" id="obAge" min="14" max="85" /></label>
+        <label class="field"><span>เวลาฝึกปกติ</span>
+          <select id="obDuration">
+            <option value="15">15 นาที (ด่วน Rest-Pause)</option>
+            <option value="30" selected>30 นาที (กำลังดี)</option>
+            <option value="45">45 นาที (กล้ามแน่น)</option>
+            <option value="60">60 นาที (เต็มสูตร Lloyd Naicker)</option>
+          </select>
+        </label>
+        <label class="field span-2"><span>เป้าหมายหุ่น</span>
+          <select id="obGoal">
+            <option value="recomp">Recomp — สร้างกล้ามพร้อมลดไขมัน (แนะนำ)</option>
+            <option value="bulk">Lean Bulk — เพิ่มมวลกล้ามเนื้อ</option>
+            <option value="cut">Shred — ลีนคม 10–12% แบบ Mackenyu</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="onboard-actions">
+        <button type="submit" class="cta-btn">⚔️ จัดตารางฝึก &amp; เข้าสู่สนาม!</button>
+      </div>
+    </form>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
